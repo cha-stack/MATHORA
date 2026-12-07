@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 
-export type BgmTrack = "bgm-ceria" | "bgm-lofi" | "bgm-retro";
+export type BgmTrack = "bgm-ceria";
 
 export interface TrackOption {
   id: BgmTrack;
@@ -15,20 +15,8 @@ export const AVAILABLE_TRACKS: TrackOption[] = [
   {
     id: "bgm-ceria",
     title: "Petualangan Ceria",
-    desc: "Musik ceria bertema petualangan edukatif, membangkitkan semangat belajar.",
-    tag: "Ceria & Fun",
-  },
-  {
-    id: "bgm-lofi",
-    title: "Belajar Santai & Fokus",
-    desc: "Melodi santai dan menyejukkan, cocok untuk konsentrasi mengerjakan soal.",
-    tag: "Fokus & Tenang",
-  },
-  {
-    id: "bgm-retro",
-    title: "Arkade 8-Bit Retro",
-    desc: "Nuansa game klasik 8-bit yang penuh energi, seru, dan kompetitif.",
-    tag: "Retro 8-Bit",
+    desc: "Musik latar utama MATHORA bertema petualangan edukatif.",
+    tag: "Musik Utama",
   },
 ];
 
@@ -101,13 +89,11 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     isMutedRef.current = isMuted;
   }, [isMuted]);
 
-  // Inisialisasi Audio Track BGM dari storage & auto-play yang ramah browser
+  // Inisialisasi Audio Track BGM tunggal (/audio/bgm.mp3) & auto-play yang ramah browser
   useEffect(() => {
+    setCurrentTrack("bgm-ceria");
     if (typeof window !== "undefined") {
-      const savedTrack = localStorage.getItem("mathora_bgm_track") as BgmTrack;
-      if (savedTrack && AVAILABLE_TRACKS.some((t) => t.id === savedTrack)) {
-        setCurrentTrack(savedTrack);
-      }
+      localStorage.setItem("mathora_bgm_track", "bgm-ceria");
     }
 
     const audio = new Audio("/audio/bgm.mp3");

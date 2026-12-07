@@ -22,29 +22,61 @@ export default function ScratchpadModal({
   const [undoStack, setUndoStack] = useState<ImageData[]>([]);
   const [redoStack, setRedoStack] = useState<ImageData[]>([]);
 
-  // Simpan state awal kosong saat canvas pertama kali dibuka
+  // Sinkronkan ukuran bitmap canvas dengan ukuran tampilannya (cegah offset saat buka/resize)
   useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const rect = canvas.getBoundingClientRect();
-        canvas.width = rect.width;
-        canvas.height = rect.height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = color;
-          ctx.lineWidth = lineWidth;
-          // Inisialisasi snapshot kosong pertama
-          const initialData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          setUndoStack([initialData]);
-          setRedoStack([]);
+    if (!isOpen) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let initialized = false;
+
+    const syncCanvasSize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const targetW = Math.round(rect.width);
+      const targetH = Math.round(rect.height);
+      if (targetW <= 0 || targetH <= 0) return;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        let prevImage: HTMLCanvasElement | null = null;
+        if (initialized && canvas.width > 0 && canvas.height > 0) {
+          prevImage = document.createElement("canvas");
+          prevImage.width = canvas.width;
+          prevImage.height = canvas.height;
+          prevImage.getContext("2d")?.drawImage(canvas, 0, 0);
         }
-      }, 100);
-      return () => clearTimeout(timer);
-    }
+
+        canvas.width = targetW;
+        canvas.height = targetH;
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+
+        if (prevImage) {
+          ctx.drawImage(prevImage, 0, 0);
+        }
+      }
+
+      if (!initialized) {
+        initialized = true;
+        const initialData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        setUndoStack([initialData]);
+        setRedoStack([]);
+      }
+    };
+
+    const rafId = requestAnimationFrame(syncCanvasSize);
+    const observer = new ResizeObserver(syncCanvasSize);
+    observer.observe(canvas);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -59,39 +91,50 @@ export default function ScratchpadModal({
 
   if (!isOpen) return null;
 
-  const startDraw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+  const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width > 0 ? canvas.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? canvas.height / rect.height : 1;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+    };
+  };
+
+  const startDraw = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const { x, y } = getCanvasPoint(e, canvas);
 
     setIsDrawing(true);
     ctx.beginPath();
-    ctx.moveTo(clientX - rect.left, clientY - rect.top);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 0.01, y + 0.01);
+    ctx.stroke();
   };
 
-  const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+  const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
-    const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
-
-    ctx.lineTo(clientX - rect.left, clientY - rect.top);
+    const { x, y } = getCanvasPoint(e, canvas);
+    ctx.lineTo(x, y);
     ctx.stroke();
   };
 
-  const endDraw = () => {
+  const endDraw = (e?: React.PointerEvent<HTMLCanvasElement>) => {
     if (!isDrawing) return;
     setIsDrawing(false);
+    if (e && e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
 
     // Rekam snapshot saat satu tarikan garis selesai digambar
     const canvas = canvasRef.current;
@@ -274,18 +317,15 @@ export default function ScratchpadModal({
       </div>
 
             <div
-        className="pointer-events-auto relative flex-1 w-full my-1 cursor-crosshair touch-none bg-transparent"
+        className="pointer-events-auto relative flex-1 w-full my-1 overflow-hidden cursor-crosshair touch-none bg-transparent"
       >
         <canvas
           ref={canvasRef}
-          onMouseDown={startDraw}
-          onMouseMove={draw}
-          onMouseUp={endDraw}
-          onMouseLeave={endDraw}
-          onTouchStart={startDraw}
-          onTouchMove={draw}
-          onTouchEnd={endDraw}
-          className="w-full h-full"
+          onPointerDown={startDraw}
+          onPointerMove={draw}
+          onPointerUp={endDraw}
+          onPointerCancel={endDraw}
+          className="absolute inset-0 block w-full h-full touch-none"
         />
 
                 <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/40 backdrop-blur-xs px-4 py-1 text-xs font-bold text-white shadow">

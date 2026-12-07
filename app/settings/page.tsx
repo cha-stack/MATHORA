@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import GameShell from "@/components/GameShell";
-import { useSound, AVAILABLE_TRACKS, BgmTrack } from "@/components/SoundContext";
+import { useSound } from "@/components/SoundContext";
 import CharacterStudioRenderer, { CharacterRendererHandle } from "@/components/CharacterStudioRenderer";
 import {
   CharacterConfig,
@@ -69,8 +69,6 @@ export default function SettingsPage() {
     setBgmVolume,
     sfxVolume,
     setSfxVolume,
-    currentTrack,
-    setTrack,
     playClick,
     playCorrect,
     playWrong,
@@ -944,37 +942,19 @@ export default function SettingsPage() {
                 />
               </div>
 
-                            <div className="flex flex-col gap-2 pt-2 border-t border-purple-100">
+              <div className="flex flex-col gap-2 pt-2 border-t border-purple-100">
                 <span className="text-xs font-bold text-[#2a2830]/80 uppercase tracking-wider">
-                  Pilihan Musik Latar:
+                  Musik Latar Aktif:
                 </span>
-                <div className="flex flex-col gap-2">
-                  {AVAILABLE_TRACKS.map((track) => (
-                    <button
-                      key={track.id}
-                      type="button"
-                      onClick={() => {
-                        setTrack(track.id as BgmTrack);
-                        playClick();
-                      }}
-                      className={`flex items-center justify-between p-3 rounded-2xl border-2 transition-all cursor-pointer ${
-                        currentTrack === track.id
-                          ? "border-[#7251a8] bg-purple-50 shadow-sm"
-                          : "border-transparent bg-[#f8f7fc] hover:bg-purple-50/50"
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="text-xl">🎵</span>
-                        <div className="flex flex-col text-left">
-                          <span className="text-sm font-bold text-[#2a2830]">{track.title}</span>
-                          <span className="text-[11px] text-gray-500">{track.desc}</span>
-                        </div>
-                      </div>
-                      {currentTrack === track.id && (
-                        <span className="size-3 rounded-full bg-[#7251a8]" />
-                      )}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-between p-3 rounded-2xl border-2 border-[#7251a8] bg-purple-50 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">🎵</span>
+                    <div className="flex flex-col text-left">
+                      <span className="text-sm font-bold text-[#2a2830]">Petualangan Ceria</span>
+                      <span className="text-[11px] text-gray-500">Musik latar utama MATHORA</span>
+                    </div>
+                  </div>
+                  <span className="size-3 rounded-full bg-[#7251a8]" />
                 </div>
               </div>
             </div>
